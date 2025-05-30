@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load store_tags %}
+
+{% block title %}Test Likes - E-Shop{% endblock %}
+
+{% block content %}
+<main class="site-main">
+    <div class="container">
+        <h1>Test Likes</h1>
+        
+        <div class="products-grid">
+            {% for product in products %}
+                <div class="product-card">
+                    <div class="product-info">
+                        <h3 class="product-name">{{ product.name }}</h3>
+                        <p class="product-price">${{ product.price }}</p>
+                    </div>
+                    <div class="product-actions">
+                        {% if user.is_authenticated %}
+                        <button type="button" class="like-btn {% if product|is_liked_by:user %}active{% endif %}" data-product-id="{{ product.id }}">
+                            <span class="like-icon">{% if product|is_liked_by:user %}❤️{% else %}🤍{% endif %}</span>
+                            <span class="like-count">{{ product.like_count }}</span>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</main>
+{% endblock %}

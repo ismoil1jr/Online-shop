@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Search Results | E-Shop{% endblock %}
+
+{% block content %}
+<div class="search-results-page">
+    <div class="search-header">
+        <h1>Search Results</h1>
+        <p>Results for: <strong>"{{ query }}"</strong></p>
+    </div>
+    
+    {% if products %}
+        <div class="products-grid">
+            {% for product in products %}
+            <div class="product-card">
+                <a href="{% url 'product_detail' product.slug %}">
+                    <div class="product-image">
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                    </div>
+                    <div class="product-info">
+                        <h3 class="product-name">{{ product.name }}</h3>
+                        <p class="product-category">{{ product.category.name }}</p>
+                        <p class="product-price">${{ product.price }}</p>
+                    </div>
+                </a>
+                <button class="add-to-cart-btn" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                    Add to Cart
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-results">
+            <p>No products found matching your search.</p>
+            <p>Try different keywords or browse our categories.</p>
+            <div class="search-suggestions">
+                <h3>Popular Categories</h3>
+                <div class="category-links">
+                    {% for category in categories %}
+                        <a href="{% url 'category_products' category.slug %}" class="category-link">{{ category.name }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .search-results-page {
+        margin-bottom: 40px;
+    }
+    
+    .search-header {
+        margin-bottom: 30px;
+    }
+    
+    .search-header h1 {
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 40px;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+    
+    .search-suggestions {
+        margin-top: 30px;
+    }
+    
+    .search-suggestions h3 {
+        font-size: 18px;
+        margin-bottom: 15px;
+    }
+    
+    .category-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+    
+    .category-link {
+        display: inline-block;
+        padding: 8px 15px;
+        background-color: #f1f3f5;
+        border-radius: 20px;
+        transition: background-color 0.3s;
+    }
+    
+    .category-link:hover {
+        background-color: #e9ecef;
+    }
+</style>
+{% endblock %}

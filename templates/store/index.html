@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load store_tags %}
+
+{% block title %}{{ category.name }} - E-Shop{% endblock %}
+
+{% block content %}
+<main class="site-main">
+    <div class="container">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <div class="category-page">
+            <div class="category-header">
+                <h1>{{ category.name }}</h1>
+                {% if category.description %}
+                    <p class="category-description">{{ category.description }}</p>
+                {% endif %}
+            </div>
+
+            <div class="products-grid">
+                {% for product in products %}
+                    <div class="product-card">
+                        <a href="{% url 'product_detail' product.slug %}">
+                            <div class="product-image">
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                            </div>
+                            <div class="product-info">
+                                <h3 class="product-name">{{ product.name|truncatewords:6 }}</h3>
+                                <p class="product-category">Categories: {{ product.category.name }}</p>
+                                <p class="product-price">${{ product.price }}</p>
+                            </div>
+                        </a>
+                        <div class="product-actions">
+                            <button class="add-to-cart-btn" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                                Add to Cart
+                            </button>
+                            {% if user.is_authenticated %}
+                            <button class="like-btn {% if product|is_liked_by:user %}active{% endif %}" data-product-id="{{ product.id }}">
+                                <span class="like-icon">{% if product|is_liked_by:user %}❤️{% else %}🤍{% endif %}</span>
+                                <span class="like-count">{{ product.like_count }}</span>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                <div class="no-products">
+                    <p>No products found in this category.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

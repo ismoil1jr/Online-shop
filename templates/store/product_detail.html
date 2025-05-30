@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} | E-Shop{% endblock %}
+
+{% block content %}
+<div class="product-detail">
+    <div class="product-images">
+        <div class="main-image">
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" id="main-product-image">
+        </div>
+        
+        <div class="thumbnail-images">
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="thumbnail active" onclick="changeMainImage(this.src)">
+            {% for image in product.images.all %}
+            <img src="{{ image.image.url }}" alt="{{ product.name }}" class="thumbnail" onclick="changeMainImage(this.src)">
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="product-info">
+        <h1 class="product-name">{{ product.name }}</h1>
+        <p class="product-category">Category: <a href="{% url 'category_products' product.category.slug %}">{{ product.category.name }}</a></p>
+        <p class="product-price">${{ product.price }}</p>
+        
+        <div class="product-availability">
+            {% if product.stock > 0 %}
+            <span class="in-stock">In Stock ({{ product.stock }} available)</span>
+            {% else %}
+            <span class="out-of-stock">Out of Stock</span>
+            {% endif %}
+        </div>
+        
+        <div class="product-actions">
+            <div class="quantity-selector">
+                <button class="quantity-btn minus" onclick="decreaseQuantity()">-</button>
+                <input type="number" id="quantity" value="1" min="1" max="{{ product.stock }}">
+                <button class="quantity-btn plus" onclick="increaseQuantity()">+</button>
+            </div>
+            
+            <button class="add-to-cart-btn" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                Add to Cart
+            </button>
+            
+            <button class="buy-now-btn" {% if product.stock <= 0 %}disabled{% endif %}>
+                Buy Now
+            </button>
+        </div>
+        
+        <div class="product-description">
+            <h3>Description</h3>
+            <p>{{ product.description }}</p>
+        </div>
+    </div>
+</div>
+
+<section class="product-reviews">
+    <h2>Customer Reviews</h2>
+    
+    {% if product.reviews.all %}
+    <div class="reviews-list">
+        {% for review in product.reviews.all %}
+        <div class="review">
+            <div class="review-header">
+                <span class="reviewer-name">{{ review.user.username }}</span>
+                <div class="rating">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= review.rating %}
+                        <span class="star filled">★</span>
+                        {% else %}
+                        <span class="star">☆</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <span class="review-date">{{ review.created|date:"F d, Y" }}</span>
+            </div>
+            <p class="review-comment">{{ review.comment }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>No reviews yet. Be the first to review this product!</p>
+    {% endif %}
+    
+    {% if user.is_authenticated %}
+    <div class="add-review">
+        <h3>Write a Review</h3>
+        <form action="{% url 'add_review' product.id %}" method="POST">
+            {% csrf_token %}
+            <div class="rating-selector">
+                <p>Your Rating:</p>
+                <div class="stars">
+                    <input type="radio" id="star5" name="rating" value="5">
+                    <label for="star5">★</label>
+                    <input type="radio" id="star4" name="rating" value="4">
+                    <label for="star4">★</label>
+                    <input type="radio" id="star3" name="rating" value="3">
+                    <label for="star3">★</label>
+                    <input type="radio" id="star2" name="rating" value="2">
+                    <label for="star2">★</label>
+                    <input type="radio" id="star1" name="rating" value="1">
+                    <label for="star1">★</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="comment">Your Review:</label>
+                <textarea id="comment" name="comment" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="submit-review-btn">Submit Review</button>
+        </form>
+    </div>
+    {% endif %}
+</section>
+
+<section class="related-products">
+    <h2>Related Products</h2>
+    <div class="products-grid">
+        {% for product in related_products %}
+        <div class="product-card">
+            <a href="{% url 'product_detail' product.slug %}">
+                <div class="product-image">
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                </div>
+                <div class="product-info">
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <p class="product-category">{{ product.category.name }}</p>
+                    <p class="product-price">${{ product.price }}</p>
+                </div>
+            </a>
+            <button class="add-to-cart-btn" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                Add to Cart
+            </button>
+        </div>
+        {% empty %}
+        <p>No related products available.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function changeMainImage(src) {
+        document.getElementById('main-product-image').src = src;
+        
+        // Update active thumbnail
+        const thumbnails = document.querySelectorAll('.thumbnail');
+        thumbnails.forEach(thumb => {
+            if (thumb.src === src) {
+                thumb.classList.add('active');
+            } else {
+                thumb.classList.remove('active');
+            }
+        });
+    }
+    
+    function increaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        const maxQuantity = parseInt(quantityInput.getAttribute('max'));
+        let currentQuantity = parseInt(quantityInput.value);
+        
+        if (currentQuantity < maxQuantity) {
+            quantityInput.value = currentQuantity + 1;
+        }
+    }
+    
+    function decreaseQuantity() {
+        const quantityInput = document.getElementById('quantity');
+        let currentQuantity = parseInt(quantityInput.value);
+        
+        if (currentQuantity > 1) {
+            quantityInput.value = currentQuantity - 1;
+        }
+    }
+    
+    // Add to cart with quantity
+    document.querySelector('.add-to-cart-btn').addEventListener('click', function() {
+        const productId = this.getAttribute('data-product-id');
+        const productName = this.getAttribute('data-product-name');
+        const productPrice = this.getAttribute('data-product-price');
+        const quantity = document.getElementById('quantity').value;
+        
+        addToCart(productId, productName, productPrice, quantity);
+    });
+    
+    // Buy now button
+    <!-- Buy now button -->
+    document.querySelector('.buy-now-btn').addEventListener('click', function() {
+    const productId = document.querySelector('.add-to-cart-btn').getAttribute('data-product-id');
+    const productName = document.querySelector('.add-to-cart-btn').getAttribute('data-product-name');
+    const productPrice = document.querySelector('.add-to-cart-btn').getAttribute('data-product-price');
+    const quantity = document.getElementById('quantity').value;
+    
+    // Add to cart first
+    addToCart(productId, productName, productPrice, quantity);
+    
+    // Then redirect to order page
+    window.location.href = "{% url 'order' %}";
+});
+</script>
+{% endblock %}

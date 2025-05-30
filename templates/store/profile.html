@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - E-Shop{% endblock %}
+
+{% block content %}
+<main class="site-main">
+    <div class="container">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        <div class="profile-page">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <span>{{ user.username|first|upper }}</span>
+                </div>
+                <div class="profile-info">
+                    <h1>{{ user.username }}'s Profile</h1>
+                    <p>Member since: {{ user.date_joined|date:"F j, Y" }}</p>
+                    {% if user.email %}
+                        <p>Email: {{ user.email }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="profile-tabs">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="orders">My Orders</button>
+                    <button class="tab-btn" data-tab="reviews">My Reviews</button>
+                    <button class="tab-btn" data-tab="likes">Liked Products</button>
+                </div>
+                
+                <div class="tab-content">
+                    <!-- Orders Tab -->
+                    <div class="tab-pane active" id="orders">
+                        <h2>Order History</h2>
+                        {% if orders %}
+                            <div class="orders-list">
+                                {% for order in orders %}
+                                    <div class="order-card">
+                                        <div class="order-header">
+                                            <div class="order-info">
+                                                <h3>Order #{{ order.id }}</h3>
+                                                <p>Date: {{ order.created|date:"F j, Y" }}</p>
+                                                <p>Status: <span class="order-status {{ order.status }}">{{ order.status }}</span></p>
+                                            </div>
+                                            <div class="order-total">
+                                                <p>Total: ${{ order.total_price }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="order-items">
+                                            {% for item in order.orderitem_set.all %}
+                                                <div class="order-item">
+                                                    <div class="item-image">
+                                                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                                                    </div>
+                                                    <div class="item-details">
+                                                        <h4>{{ item.product.name }}</h4>
+                                                        <p>Quantity: {{ item.quantity }}</p>
+                                                        <p>Price: ${{ item.price }}</p>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <p>You haven't placed any orders yet.</p>
+                                <a href="{% url 'index' %}" class="btn">Start Shopping</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Reviews Tab -->
+                    <div class="tab-pane" id="reviews">
+                        <h2>My Reviews</h2>
+                        {% if reviews %}
+                            <div class="reviews-list">
+                                {% for review in reviews %}
+                                    <div class="review-card">
+                                        <div class="review-header">
+                                            <h3>{{ review.product.name }}</h3>
+                                            <div class="review-rating">
+                                                {% for i in "12345" %}
+                                                    {% if forloop.counter <= review.rating %}
+                                                        <span class="star filled">★</span>
+                                                    {% else %}
+                                                        <span class="star">☆</span>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                            <p class="review-date">{{ review.created|date:"F j, Y" }}</p>
+                                        </div>
+                                        <div class="review-content">
+                                            <p>{{ review.comment }}</p>
+                                        </div>
+                                        <div class="review-actions">
+                                            <a href="{% url 'product_detail' review.product.slug %}" class="btn small">View Product</a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <p>You haven't written any reviews yet.</p>
+                                <a href="{% url 'index' %}" class="btn">Browse Products</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Liked Products Tab -->
+                    <div class="tab-pane" id="likes">
+                        <h2>Liked Products</h2>
+                        {% if liked_products %}
+                            <div class="products-grid">
+                                {% for product in liked_products %}
+                                    <div class="product-card">
+                                        <a href="{% url 'product_detail' product.slug %}">
+                                            <div class="product-image">
+                                                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                                            </div>
+                                            <div class="product-info">
+                                                <h3 class="product-name">{{ product.name }}</h3>
+                                                <p class="product-category">{{ product.category.name }}</p>
+                                                <p class="product-price">${{ product.price }}</p>
+                                            </div>
+                                        </a>
+                                        <div class="product-actions">
+                                            <button class="like-btn active" data-product-id="{{ product.id }}">
+                                                <span class="like-icon">❤️</span>
+                                                <span class="like-count">{{ product.likes.count }}</span>
+                                            </button>
+                                            <button class="add-to-cart-btn" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                                                Add to Cart
+                                            </button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <p>You haven't liked any products yet.</p>
+                                <a href="{% url 'index' %}" class="btn">Discover Products</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Tab functionality
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabPanes = document.querySelectorAll('.tab-pane');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active class from all buttons and panes
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabPanes.forEach(pane => pane.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding pane
+                this.classList.add('active');
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Like functionality
+        const likeButtons = document.querySelectorAll('.like-btn');
+        
+        likeButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                const productId = this.getAttribute('data-product-id');
+                const likeIcon = this.querySelector('.like-icon');
+                const likeCount = this.querySelector('.like-count');
+                
+                fetch(`/like/${productId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error(data.error);
+                        return;
+                    }
+                    
+                    // Update like button state
+                    if (data.liked) {
+                        this.classList.add('active');
+                        likeIcon.textContent = '❤️';
+                    } else {
+                        this.classList.remove('active');
+                        likeIcon.textContent = '🤍';
+                    }
+                    
+                    // Update like count
+                    likeCount.textContent = data.count;
+                })
+                .catch(error => console.error('Error:', error));
+            });
+        });
+        
+        // Add to cart functionality
+        const addToCartButtons = document.querySelectorAll('.add-to-cart-btn');
+        
+        addToCartButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                const productId = this.getAttribute('data-product-id');
+                const productName = this.getAttribute('data-product-name');
+                const productPrice = this.getAttribute('data-product-price');
+                
+                fetch('/cart/add/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: `product_id=${productId}&quantity=1`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Show success message
+                        alert(`${productName} added to cart!`);
+                    } else {
+                        alert(data.error || 'Failed to add to cart');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred');
+                });
+            });
+        });
+        
+        // Function to get CSRF token from cookies
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    });
+</script>
+{% endblock %}
